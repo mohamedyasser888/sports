@@ -1,11 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
 export default function AdminPortalPage() {
-  const router = useRouter();
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {

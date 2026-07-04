@@ -31,8 +31,12 @@ export function ResetPasswordForm() {
     try {
       await updatePassword(password);
       setSuccess(true);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError('Failed to update password');
+      }
     } finally {
       setLoading(false);
     }

@@ -1,5 +1,7 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@shared-types/database';
+import { createClient } from '@/lib/supabase/client';
+
+type SupabaseDatabaseClient = ReturnType<typeof createClient>;
 import {
   validate,
   vehicleInsertSchema,
@@ -10,7 +12,7 @@ import {
 
 type Vehicle = Database['public']['Tables']['vehicles']['Row'];
 
-export async function getVehicles(supabase: SupabaseClient<Database>): Promise<Vehicle[]> {
+export async function getVehicles(supabase: SupabaseDatabaseClient): Promise<Vehicle[]> {
   const { data, error } = await supabase
     .from('vehicles')
     .select('*')
@@ -21,7 +23,7 @@ export async function getVehicles(supabase: SupabaseClient<Database>): Promise<V
 }
 
 export async function getVehicleById(
-  supabase: SupabaseClient<Database>,
+  supabase: SupabaseDatabaseClient,
   id: string
 ): Promise<Vehicle | null> {
   const { data, error } = await supabase.from('vehicles').select('*').eq('id', id).single();
@@ -34,19 +36,19 @@ export async function getVehicleById(
 }
 
 export async function createVehicle(
-  supabase: SupabaseClient<Database>,
+  supabase: SupabaseDatabaseClient,
   input: unknown
 ): Promise<Vehicle> {
   const validated = validate(vehicleInsertSchema, input) as VehicleInsert;
 
-  const { data, error } = await supabase.from('vehicles').insert(validated).select().single();
+  const { data, error } = await supabase.from('vehicles').insert(validated as never).select().single();
 
   if (error) throw error;
   return data;
 }
 
 export async function updateVehicle(
-  supabase: SupabaseClient<Database>,
+  supabase: SupabaseDatabaseClient,
   id: string,
   input: unknown
 ): Promise<Vehicle> {
@@ -54,7 +56,7 @@ export async function updateVehicle(
 
   const { data, error } = await supabase
     .from('vehicles')
-    .update(validated)
+    .update(validated as never)
     .eq('id', id)
     .select()
     .single();
@@ -63,7 +65,7 @@ export async function updateVehicle(
   return data;
 }
 
-export async function deleteVehicle(supabase: SupabaseClient<Database>, id: string): Promise<void> {
+export async function deleteVehicle(supabase: SupabaseDatabaseClient, id: string): Promise<void> {
   const { error } = await supabase.from('vehicles').delete().eq('id', id);
   if (error) throw error;
 }

@@ -17,8 +17,12 @@ export function SignInForm() {
 
     try {
       await signIn(email, password);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError('Sign in failed');
+      }
     } finally {
       setLoading(false);
     }

@@ -47,7 +47,8 @@ export function AbilityForm({ defaultValues, onSubmit, submitLabel = 'Save' }: A
   const onFormSubmit = async (data: AbilityFormData) => {
     try {
       const effect = JSON.parse(data.effectJson);
-      const { effectJson: _, ...rest } = data;
+      const { effectJson, ...rest } = data;
+      void effectJson;
       await onSubmit({ ...rest, effect });
     } catch (err: unknown) {
       const message =

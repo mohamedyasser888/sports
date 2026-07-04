@@ -18,8 +18,12 @@ export function SignUpForm() {
 
     try {
       await signUp(email, password, username);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError('Sign up failed');
+      }
     } finally {
       setLoading(false);
     }

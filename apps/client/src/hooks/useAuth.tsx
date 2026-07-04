@@ -100,7 +100,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const { error: profileError } = await supabase.from('profiles').insert({
         id: data.user.id,
         display_name: username,
-      });
+      } as never);
 
       if (profileError) {
         throw profileError;

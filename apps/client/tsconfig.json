@@ -1,6 +1,14 @@
 {
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@shared-types": ["../../packages/shared-types/src"],
+      "@shared-types/*": ["../../packages/shared-types/src/*"],
+      "@shared-utils": ["../../packages/shared-utils/src"],
+      "@shared-utils/*": ["../../packages/shared-utils/src/*"]
+    },
     "plugins": [{ "name": "next" }],
     "jsx": "preserve",
     "incremental": true

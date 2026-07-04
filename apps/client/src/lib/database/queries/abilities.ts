@@ -1,5 +1,7 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@shared-types/database';
+import { createClient } from '@/lib/supabase/client';
+
+type SupabaseDatabaseClient = ReturnType<typeof createClient>;
 import {
   validate,
   abilityInsertSchema,
@@ -10,7 +12,7 @@ import {
 
 type Ability = Database['public']['Tables']['magical_abilities']['Row'];
 
-export async function getAbilities(supabase: SupabaseClient<Database>): Promise<Ability[]> {
+export async function getAbilities(supabase: SupabaseDatabaseClient): Promise<Ability[]> {
   const { data, error } = await supabase
     .from('magical_abilities')
     .select('*')
@@ -21,7 +23,7 @@ export async function getAbilities(supabase: SupabaseClient<Database>): Promise<
 }
 
 export async function getAbilityById(
-  supabase: SupabaseClient<Database>,
+  supabase: SupabaseDatabaseClient,
   id: string
 ): Promise<Ability | null> {
   const { data, error } = await supabase
@@ -38,14 +40,14 @@ export async function getAbilityById(
 }
 
 export async function createAbility(
-  supabase: SupabaseClient<Database>,
+  supabase: SupabaseDatabaseClient,
   input: unknown
 ): Promise<Ability> {
   const validated = validate(abilityInsertSchema, input) as AbilityInsert;
 
   const { data, error } = await supabase
     .from('magical_abilities')
-    .insert(validated)
+    .insert(validated as never)
     .select()
     .single();
 
@@ -54,7 +56,7 @@ export async function createAbility(
 }
 
 export async function updateAbility(
-  supabase: SupabaseClient<Database>,
+  supabase: SupabaseDatabaseClient,
   id: string,
   input: unknown
 ): Promise<Ability> {
@@ -62,7 +64,7 @@ export async function updateAbility(
 
   const { data, error } = await supabase
     .from('magical_abilities')
-    .update(validated)
+    .update(validated as never)
     .eq('id', id)
     .select()
     .single();
@@ -71,7 +73,7 @@ export async function updateAbility(
   return data;
 }
 
-export async function deleteAbility(supabase: SupabaseClient<Database>, id: string): Promise<void> {
+export async function deleteAbility(supabase: SupabaseDatabaseClient, id: string): Promise<void> {
   const { error } = await supabase.from('magical_abilities').delete().eq('id', id);
   if (error) throw error;
 }

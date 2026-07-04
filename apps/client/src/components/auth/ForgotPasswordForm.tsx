@@ -19,8 +19,12 @@ export function ForgotPasswordForm() {
     try {
       await resetPassword(email);
       setSuccess(true);
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError('Failed to send reset email');
+      }
     } finally {
       setLoading(false);
     }

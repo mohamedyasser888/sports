@@ -1,5 +1,7 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Database } from '@shared-types/database';
+import { createClient } from '@/lib/supabase/client';
+
+type SupabaseDatabaseClient = ReturnType<typeof createClient>;
 import {
   validate,
   trackInsertSchema,
@@ -10,7 +12,7 @@ import {
 
 type Track = Database['public']['Tables']['tracks']['Row'];
 
-export async function getTracks(supabase: SupabaseClient<Database>): Promise<Track[]> {
+export async function getTracks(supabase: SupabaseDatabaseClient): Promise<Track[]> {
   const { data, error } = await supabase
     .from('tracks')
     .select('*')
@@ -20,7 +22,7 @@ export async function getTracks(supabase: SupabaseClient<Database>): Promise<Tra
   return data;
 }
 
-export async function getActiveTracks(supabase: SupabaseClient<Database>): Promise<Track[]> {
+export async function getActiveTracks(supabase: SupabaseDatabaseClient): Promise<Track[]> {
   const { data, error } = await supabase
     .from('tracks')
     .select('*')
@@ -32,7 +34,7 @@ export async function getActiveTracks(supabase: SupabaseClient<Database>): Promi
 }
 
 export async function getTrackById(
-  supabase: SupabaseClient<Database>,
+  supabase: SupabaseDatabaseClient,
   id: string
 ): Promise<Track | null> {
   const { data, error } = await supabase.from('tracks').select('*').eq('id', id).single();
@@ -45,19 +47,19 @@ export async function getTrackById(
 }
 
 export async function createTrack(
-  supabase: SupabaseClient<Database>,
+  supabase: SupabaseDatabaseClient,
   input: unknown
 ): Promise<Track> {
   const validated = validate(trackInsertSchema, input) as TrackInsert;
 
-  const { data, error } = await supabase.from('tracks').insert(validated).select().single();
+  const { data, error } = await supabase.from('tracks').insert(validated as never).select().single();
 
   if (error) throw error;
   return data;
 }
 
 export async function updateTrack(
-  supabase: SupabaseClient<Database>,
+  supabase: SupabaseDatabaseClient,
   id: string,
   input: unknown
 ): Promise<Track> {
@@ -65,7 +67,7 @@ export async function updateTrack(
 
   const { data, error } = await supabase
     .from('tracks')
-    .update(validated)
+    .update(validated as never)
     .eq('id', id)
     .select()
     .single();
@@ -74,7 +76,7 @@ export async function updateTrack(
   return data;
 }
 
-export async function deleteTrack(supabase: SupabaseClient<Database>, id: string): Promise<void> {
+export async function deleteTrack(supabase: SupabaseDatabaseClient, id: string): Promise<void> {
   const { error } = await supabase.from('tracks').delete().eq('id', id);
   if (error) throw error;
 }

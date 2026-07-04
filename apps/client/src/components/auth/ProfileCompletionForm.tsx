@@ -1,12 +1,13 @@
 'use client';
 
+import Image from 'next/image';
 import { useState } from 'react';
 import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 
 export function ProfileCompletionForm() {
   const { profile } = useAuth();
-  const { updateUsername, uploadAvatar } = useProfile();
+  const { updateUsername, uploadAvatar, updateProfile } = useProfile();
   const [username, setUsername] = useState('');
   const [avatar, setAvatar] = useState<File | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -53,13 +54,15 @@ export function ProfileCompletionForm() {
     try {
       const avatarUrl = await uploadAvatar(avatar);
       await updateUsername(username.trim());
-      
-      const { updateProfile } = useProfile();
       await updateProfile({ avatar_url: avatarUrl });
-      
+
       window.location.reload();
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      if (err instanceof Error) {
+        setError(err.message);
+      } else {
+        setError('Profile completion failed');
+      }
     } finally {
       setLoading(false);
     }
@@ -94,9 +97,12 @@ export function ProfileCompletionForm() {
             <div className="flex flex-col items-center space-y-4">
               {avatarPreview ? (
                 <div className="relative">
-                  <img
+                  <Image
                     src={avatarPreview}
                     alt="Avatar preview"
+                    width={128}
+                    height={128}
+                    unoptimized
                     className="w-32 h-32 rounded-full object-cover border-4 border-purple-500 shadow-lg"
                   />
                   <button

@@ -47,7 +47,7 @@ export async function middleware(request: NextRequest) {
       .eq('id', session.user.id)
       .single();
 
-    if (!userData?.is_admin) {
+    if (!(userData as { is_admin?: boolean } | null | undefined)?.is_admin) {
       return NextResponse.redirect(new URL('/admin/login?error=unauthorized', request.url));
     }
   }

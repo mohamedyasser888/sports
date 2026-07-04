@@ -1,8 +1,9 @@
-import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Database } from '@shared-types/database';
+import { createClient } from '@/lib/supabase/client';
+
+type SupabaseDatabaseClient = ReturnType<typeof createClient>;
 
 export async function isUserAdmin(
-  supabase: SupabaseClient<Database>,
+  supabase: SupabaseDatabaseClient,
   userId: string
 ): Promise<boolean> {
   const { data, error } = await supabase
@@ -12,22 +13,23 @@ export async function isUserAdmin(
     .single();
 
   if (error) return false;
-  return data?.is_admin ?? false;
+  return Boolean((data as { is_admin?: boolean } | null | undefined)?.is_admin);
 }
 
 export async function logAdminAction(
-  supabase: SupabaseClient<Database>,
+  supabase: SupabaseDatabaseClient,
   action: string,
   targetType?: string,
   targetId?: string,
   details?: Record<string, unknown>
 ): Promise<void> {
-  const { error } = await supabase.rpc('log_admin_action', {
+  const rpcResult = (supabase.rpc as unknown as (fn: string, args: Record<string, unknown>) => { error: unknown })('log_admin_action', {
     p_action: action,
     p_target_type: targetType ?? null,
     p_target_id: targetId ?? null,
     p_details: details ?? {},
   });
+  const { error } = rpcResult;
 
   if (error) throw error;
 }

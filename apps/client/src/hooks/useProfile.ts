@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import type { Database } from '@shared-types/database';
 
-type Profile = Database['public']['Tables']['profiles']['Row'];
 type ProfileUpdate = Database['public']['Tables']['profiles']['Update'];
 
 export function useProfile() {
@@ -27,12 +26,12 @@ export function useProfile() {
 
       const { error } = await supabase
         .from('profiles')
-        .update(updates)
+        .update(updates as never)
         .eq('id', user.id);
 
       if (error) throw error;
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Profile update failed');
       throw err;
     } finally {
       setLoading(false);
@@ -67,8 +66,8 @@ export function useProfile() {
       const { data } = supabase.storage.from('avatars').getPublicUrl(filePath);
 
       return data.publicUrl;
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Avatar upload failed');
       throw err;
     } finally {
       setLoading(false);
@@ -90,19 +89,19 @@ export function useProfile() {
 
       const { error: profileError } = await supabase
         .from('profiles')
-        .update({ display_name: username })
+        .update({ display_name: username } as never)
         .eq('id', user.id);
 
       if (profileError) throw profileError;
 
       const { error: userError } = await supabase
         .from('users')
-        .update({ username })
+        .update({ username } as never)
         .eq('id', user.id);
 
       if (userError) throw userError;
-    } catch (err: any) {
-      setError(err.message);
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Username update failed');
       throw err;
     } finally {
       setLoading(false);

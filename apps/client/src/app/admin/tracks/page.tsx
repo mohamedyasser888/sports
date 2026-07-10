@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import {
   getTracks,
@@ -25,7 +25,7 @@ export default function AdminTracksPage() {
   const [editingTrack, setEditingTrack] = useState<Track | null>(null);
   const supabase = createClient();
 
-  const loadTracks = async () => {
+  const loadTracks = useCallback(async () => {
     setLoading(true);
     try {
       const data = await getTracks(supabase);
@@ -33,11 +33,11 @@ export default function AdminTracksPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [supabase]);
 
   useEffect(() => {
     loadTracks();
-  }, []);
+  }, [loadTracks]);
 
   const handleCreate = async (data: TrackInsert) => {
     const track = await createTrack(supabase, data);

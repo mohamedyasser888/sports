@@ -353,26 +353,30 @@ export class PracticeTrackManager extends BaseManager {
   private buildTrack(): void {
     if (!this.scene) return;
 
-    // CatmullRomCurve3 control points for a sweeping magical race course
+    // 20-point CatmullRomCurve3 — sweeping magical aerial race course
     const points = [
-      new THREE.Vector3(0, 3, 0),      // start/finish
-      new THREE.Vector3(12, 5, -10),
-      new THREE.Vector3(22, 8, -20),
-      new THREE.Vector3(18, 12, -35),
-      new THREE.Vector3(5, 15, -48),
-      new THREE.Vector3(-10, 13, -55),
-      new THREE.Vector3(-22, 10, -48),
-      new THREE.Vector3(-28, 7, -35),
-      new THREE.Vector3(-25, 5, -20),
-      new THREE.Vector3(-18, 4, -10),
-      new THREE.Vector3(-8, 3.5, -2),
-      new THREE.Vector3(0, 3, 0),      // closed loop back to start
+      new THREE.Vector3(0, 3, 0),        // 0  start/finish
+      new THREE.Vector3(10, 4.5, -8),    // 1  gentle curve out
+      new THREE.Vector3(22, 7, -16),     // 2  banking right
+      new THREE.Vector3(28, 10, -26),    // 3  climbing
+      new THREE.Vector3(24, 14, -38),    // 4  peak right
+      new THREE.Vector3(15, 16, -50),    // 5  high altitude
+      new THREE.Vector3(2, 17, -58),     // 6  crossing over
+      new THREE.Vector3(-10, 15, -62),   // 7  sweeping left
+      new THREE.Vector3(-22, 12, -58),   // 8  diving left
+      new THREE.Vector3(-30, 9, -48),    // 9  deep left bank
+      new THREE.Vector3(-32, 6, -36),    // 10 low pass
+      new THREE.Vector3(-28, 5, -24),    // 11 bottom of left arc
+      new THREE.Vector3(-20, 4, -14),    // 12 straight back
+      new THREE.Vector3(-12, 3.5, -6),   // 13 final curve
+      new THREE.Vector3(-5, 3, -2),      // 14 approach
+      new THREE.Vector3(0, 3, 0),        // 15 closed loop
     ];
 
     this.curve = new THREE.CatmullRomCurve3(points, true, 'catmullrom', 0.5);
 
     // Render a semi-transparent track guide tube
-    const tubeGeo = new THREE.TubeGeometry(this.curve, 80, 1.8, 8, true);
+    const tubeGeo = new THREE.TubeGeometry(this.curve, 120, 1.8, 8, true);
     const tubeMat = new THREE.MeshStandardMaterial({
       color: '#7c3aed',
       emissive: '#4c1d95',
@@ -387,7 +391,7 @@ export class PracticeTrackManager extends BaseManager {
     this.trackObjects.push(tube);
 
     // Centre line guide (thinner, more opaque)
-    const lineGeo = new THREE.TubeGeometry(this.curve, 80, 0.18, 5, true);
+    const lineGeo = new THREE.TubeGeometry(this.curve, 120, 0.18, 5, true);
     const lineMat = new THREE.MeshBasicMaterial({
       color: '#c084fc',
       transparent: true,
@@ -396,6 +400,57 @@ export class PracticeTrackManager extends BaseManager {
     const line = new THREE.Mesh(lineGeo, lineMat);
     this.scene.add(line);
     this.trackObjects.push(line);
+
+    // Direction arrows along the track
+    this.buildDirectionArrows();
+  }
+
+  private buildDirectionArrows(): void {
+    if (!this.scene || !this.curve) return;
+    const arrowCount = 30;
+    const arrowMat = new THREE.MeshStandardMaterial({
+      color: '#f0abfc',
+      emissive: '#c026d3',
+      emissiveIntensity: 1.2,
+      transparent: true,
+      opacity: 0.85,
+    });
+    for (let i = 0; i < arrowCount; i++) {
+      const t = i / arrowCount;
+      const pos = this.curve.getPointAt(t);
+      const tangent = this.curve.getTangentAt(t).normalize();
+
+      const arrowGroup = new THREE.Group();
+
+      // Arrow head (cone pointing forward)
+      const head = new THREE.Mesh(
+        new THREE.ConeGeometry(0.28, 0.7, 5),
+        arrowMat.clone(),
+      );
+      head.rotation.z = -Math.PI / 2;
+      head.position.x = 0.35;
+      arrowGroup.add(head);
+
+      // Arrow shaft
+      const shaft = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.08, 0.08, 0.55, 5),
+        arrowMat.clone(),
+      );
+      shaft.rotation.z = Math.PI / 2;
+      shaft.position.x = -0.05;
+      arrowGroup.add(shaft);
+
+      arrowGroup.position.copy(pos);
+      // Align to tangent
+      const up = new THREE.Vector3(0, 1, 0);
+      const right = new THREE.Vector3().crossVectors(up, tangent).normalize();
+      const correctedUp = new THREE.Vector3().crossVectors(tangent, right).normalize();
+      const m = new THREE.Matrix4().makeBasis(tangent, correctedUp, right.clone().negate());
+      arrowGroup.setRotationFromMatrix(m);
+
+      this.scene.add(arrowGroup);
+      this.trackObjects.push(arrowGroup);
+    }
   }
 
   private buildCheckpoints(): void {
@@ -433,6 +488,28 @@ export class PracticeTrackManager extends BaseManager {
       const bar = new THREE.Mesh(barGeo, barMat);
       bar.position.y = 2.5;
 
+      // Checkpoint number indicator: small numbered disc above the arch
+      const numRingMat = new THREE.MeshStandardMaterial({
+        color: '#fbbf24',
+        emissive: '#f59e0b',
+        emissiveIntensity: 1.8,
+        transparent: true,
+        opacity: 0.9,
+      });
+      const numRing = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.07, 6, 16), numRingMat);
+      numRing.position.set(0, 3.8, 0);
+
+      // Small sphere indicating checkpoint number (1–10) using segments
+      for (let seg = 0; seg < i + 1 && seg < 10; seg++) {
+        const dot = new THREE.Mesh(
+          new THREE.SphereGeometry(0.07, 5, 5),
+          new THREE.MeshStandardMaterial({ color: '#fbbf24', emissive: '#f59e0b', emissiveIntensity: 2 }),
+        );
+        const dotAngle = (seg / 10) * Math.PI * 2;
+        dot.position.set(Math.cos(dotAngle) * 0.55, 3.8, Math.sin(dotAngle) * 0.55);
+        cpGroup.add(dot);
+      }
+
       // Detection plane (invisible, for proximity check)
       const detPlane = new THREE.Mesh(
         new THREE.PlaneGeometry(5.5, 5),
@@ -440,7 +517,7 @@ export class PracticeTrackManager extends BaseManager {
       );
       detPlane.position.y = 1.5;
 
-      cpGroup.add(pillarL, pillarR, bar, detPlane);
+      cpGroup.add(pillarL, pillarR, bar, numRing, detPlane);
       cpGroup.position.copy(position);
 
       // Orient the arch perpendicular to the track tangent
@@ -664,6 +741,25 @@ export class PracticeTrackManager extends BaseManager {
     if (!this.curve) return new THREE.Vector3(0, 3, 0);
     return this.curve.getPointAt(0).add(new THREE.Vector3(0, 1, 0));
   }
+
+  /** Reset the race — returns to lap 1, clears timers and checkpoints */
+  public resetRace(): void {
+    this.currentLap = 1;
+    this.currentCheckpoint = 0;
+    this.raceTime = 0;
+    this.lapTime = 0;
+    this.bestLap = Infinity;
+    this.raceStarted = false;
+    this.raceFinished = false;
+    this.wrongWay = false;
+    this.wrongWayCooldown = 0;
+    this.lastWrongWayCheck = 0;
+    this.ringsCrossed = 0;
+    for (const cp of this.checkpoints) {
+      cp.triggered = false;
+    }
+    this.bus.emit('race:reset', {});
+  }
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -763,8 +859,9 @@ export class ObstacleManager extends BaseManager {
       const sizes = [1.0, 0.75, 0.65, 0.5];
       const rockOffsets = [[0, 0, 0], [0.5, 0.3, 0.2], [-0.4, 0.2, -0.3], [0.1, 0.5, 0.4]];
       for (let i = 0; i < sizes.length; i++) {
-        const sphere = new THREE.Mesh(new THREE.SphereGeometry(sizes[i]!, 7, 7), rockMat);
-        const [ox, oy, oz] = rockOffsets[i] as [number, number, number];
+        const size = sizes[i] ?? 1.0;
+        const sphere = new THREE.Mesh(new THREE.SphereGeometry(size, 7, 7), rockMat);
+        const [ox, oy, oz] = (rockOffsets[i] ?? [0, 0, 0]) as [number, number, number];
         sphere.position.set(ox, oy, oz);
         sphere.castShadow = true;
         rockGroup.add(sphere);
@@ -2412,11 +2509,11 @@ export class AudioManager extends BaseManager {
       this.arpTimer = 0;
       this.arpPhase = (this.arpPhase + 1) % this.arpNotes.length;
       if (this.ambientOsc) {
-        const freq = this.arpNotes[this.arpPhase]!;
+        const freq = this.arpNotes[this.arpPhase] ?? 220;
         this.ambientOsc.frequency.setTargetAtTime(freq, this.context.currentTime, 0.05);
       }
       if (this.ambientOsc2) {
-        const freq2 = this.arpNotes[(this.arpPhase + 2) % this.arpNotes.length]!;
+        const freq2 = this.arpNotes[(this.arpPhase + 2) % this.arpNotes.length] ?? 293.7;
         this.ambientOsc2.frequency.setTargetAtTime(freq2, this.context.currentTime, 0.05);
       }
     }
@@ -2528,12 +2625,14 @@ export class AudioManager extends BaseManager {
   public playLapComplete(): void {
     if (!this.context || !this.sfxGain || this.context.state === 'suspended') return;
 
+    const ctx = this.context;
+    const sfx = this.sfxGain;
     // Ascending fanfare arpeggio
     const notes = [440, 554.4, 659.3, 880];
     notes.forEach((freq, i) => {
-      const osc = this.context!.createOscillator();
-      const gain = this.context!.createGain();
-      const t = this.context!.currentTime + i * 0.12;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const t = ctx.currentTime + i * 0.12;
 
       osc.type = 'triangle';
       osc.frequency.setValueAtTime(freq, t);
@@ -2543,9 +2642,31 @@ export class AudioManager extends BaseManager {
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
 
       osc.connect(gain);
-      gain.connect(this.sfxGain!);
+      gain.connect(sfx);
       osc.start(t);
       osc.stop(t + 0.3);
+    });
+  }
+
+  public playReset(): void {
+    if (!this.context || !this.sfxGain || this.context.state === 'suspended') return;
+    const ctx = this.context;
+    const sfx = this.sfxGain;
+    // Descending chime on race reset
+    const notes = [880, 659.3, 440, 330];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const t = ctx.currentTime + i * 0.1;
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      gain.gain.setValueAtTime(0, t);
+      gain.gain.linearRampToValueAtTime(0.18, t + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      osc.connect(gain);
+      gain.connect(sfx);
+      osc.start(t);
+      osc.stop(t + 0.25);
     });
   }
 
@@ -2596,6 +2717,7 @@ export class InputManager extends BaseManager {
     climb: false,
     dive: false,
     celebrate: false,
+    reset: false,
   };
 
   private readonly bindings = {
@@ -2609,6 +2731,7 @@ export class InputManager extends BaseManager {
     climb: ['space', 'q'],
     dive: ['e'],
     celebrate: ['c'],
+    reset: ['r'],
   };
 
   constructor(bus: EventBus) {
@@ -2669,6 +2792,7 @@ export class InputManager extends BaseManager {
     this.state.climb = isPressed(this.bindings.climb);
     this.state.dive = isPressed(this.bindings.dive);
     this.state.celebrate = isPressed(this.bindings.celebrate);
+    this.state.reset = isPressed(this.bindings.reset);
   }
 
   private handleKeyDown = (event: KeyboardEvent): void => {
@@ -2877,6 +3001,7 @@ export class GameEngine {
   private lastCountdown = 0;
   private hudState: GameHudState;
   private wasBoosting = false;
+  private wasResetting = false;
   private windForce = new THREE.Vector3();
   private zoneEffect: 'boost' | 'slow' | 'none' = 'none';
   private ringsCrossed = 0;
@@ -2972,6 +3097,25 @@ export class GameEngine {
     }
 
     const inputState = this.inputManager.state;
+
+    // Race reset on R key
+    if (inputState.reset && !this.wasResetting) {
+      this.trackManager.resetRace();
+      this.audioManager.playReset();
+      const startPos = this.trackManager.getPlayerStartPosition();
+      this.playerState.altitude = startPos.y;
+      this.playerState.speed = 0;
+      this.playerState.heading = 0;
+      this.playerState.velocity.set(0, 0, 0);
+      this.playerPosition.copy(startPos);
+      this.ringsCrossed = 0;
+      const playerGroup = this.sceneManager.getPlayer();
+      if (playerGroup) {
+        playerGroup.position.copy(startPos);
+        playerGroup.rotation.set(0, 0, 0);
+      }
+    }
+    this.wasResetting = inputState.reset;
 
     // Obstacle update → zone effect + wind force + collision
     const obsResult = this.obstacleManager.update(

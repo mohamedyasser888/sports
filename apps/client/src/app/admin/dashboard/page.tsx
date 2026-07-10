@@ -31,7 +31,7 @@ export default function AdminDashboardPage() {
     };
 
     loadStats();
-  }, []);
+  }, [supabase]);
 
   const cards = [
     {

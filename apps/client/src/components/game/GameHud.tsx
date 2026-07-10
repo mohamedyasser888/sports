@@ -155,6 +155,68 @@ function ZoneEffectBadge({ effect }: { effect: 'boost' | 'slow' | 'none' }) {
   );
 }
 
+// ── Boost Indicator ───────────────────────────────────────────────────────────
+function BoostIndicator({ active }: { active: boolean }) {
+  return (
+    <div
+      className="flex flex-col items-center gap-0.5 rounded-xl border px-3 py-2 transition-all duration-150"
+      style={{
+        borderColor: active ? '#f59e0b' : 'rgba(255,255,255,0.08)',
+        background: active ? 'rgba(245,158,11,0.15)' : 'rgba(15,23,42,0.7)',
+        boxShadow: active ? '0 0 18px rgba(245,158,11,0.5)' : 'none',
+      }}
+    >
+      <span
+        className="text-xl leading-none"
+        style={{
+          color: active ? '#fbbf24' : 'rgba(255,255,255,0.2)',
+          filter: active ? 'drop-shadow(0 0 6px #f59e0b)' : 'none',
+          animation: active ? 'pulse 0.3s ease-in-out infinite' : 'none',
+        }}
+      >
+        ⚡
+      </span>
+      <span
+        className="text-[8px] font-bold uppercase tracking-widest"
+        style={{ color: active ? '#fbbf24' : 'rgba(255,255,255,0.2)' }}
+      >
+        BOOST
+      </span>
+    </div>
+  );
+}
+
+// ── Slow Indicator ────────────────────────────────────────────────────────────
+function SlowIndicator({ active }: { active: boolean }) {
+  return (
+    <div
+      className="flex flex-col items-center gap-0.5 rounded-xl border px-3 py-2 transition-all duration-150"
+      style={{
+        borderColor: active ? '#9333ea' : 'rgba(255,255,255,0.08)',
+        background: active ? 'rgba(147,51,234,0.15)' : 'rgba(15,23,42,0.7)',
+        boxShadow: active ? '0 0 18px rgba(147,51,234,0.5)' : 'none',
+      }}
+    >
+      <span
+        className="text-xl leading-none"
+        style={{
+          color: active ? '#d8b4fe' : 'rgba(255,255,255,0.2)',
+          filter: active ? 'drop-shadow(0 0 6px #9333ea)' : 'none',
+          animation: active ? 'pulse 0.6s ease-in-out infinite' : 'none',
+        }}
+      >
+        🌀
+      </span>
+      <span
+        className="text-[8px] font-bold uppercase tracking-widest"
+        style={{ color: active ? '#d8b4fe' : 'rgba(255,255,255,0.2)' }}
+      >
+        SLOW
+      </span>
+    </div>
+  );
+}
+
 // ── Wrong Way Warning ─────────────────────────────────────────────────────────
 function WrongWayWarning({ wrongWay }: { wrongWay: boolean }) {
   const [visible, setVisible] = useState(false);
@@ -437,10 +499,11 @@ export function GameHud({ hudState, settings, onSettingsChange, onPause }: GameH
               <div><span className="mr-2 font-semibold text-slate-200">Ctrl/X</span>Boost</div>
               <div><span className="mr-2 font-semibold text-slate-200">H</span>Hover</div>
               <div><span className="mr-2 font-semibold text-slate-200">C</span>Celebrate</div>
+              <div><span className="mr-2 font-semibold text-amber-300">R</span>Reset Race</div>
             </div>
           </div>
 
-          {/* Center: Speedometer + altimeter */}
+          {/* Center: Speedometer + altimeter + boost/slow indicators */}
           <div className="flex flex-col items-center gap-2">
             <SpeedometerArc speed={speed} />
             <div className="flex w-32 items-center gap-2 rounded-full border border-white/10 bg-slate-950/70 px-3 py-1.5 backdrop-blur">
@@ -458,6 +521,11 @@ export function GameHud({ hudState, settings, onSettingsChange, onPause }: GameH
               <span className="text-[10px] font-semibold" style={{ color: altColor }}>
                 {metrics.altitude.toFixed(0)}m
               </span>
+            </div>
+            {/* Boost & Slow indicators row */}
+            <div className="flex gap-2">
+              <BoostIndicator active={race.zoneEffect === 'boost'} />
+              <SlowIndicator active={race.zoneEffect === 'slow'} />
             </div>
           </div>
 

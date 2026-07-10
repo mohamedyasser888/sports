@@ -32,7 +32,7 @@ export function useAdmin() {
     };
 
     checkAdmin();
-  }, [user, authLoading]);
+  }, [user, authLoading, supabase]);
 
   return { isAdmin, loading: authLoading || loading, user };
 }

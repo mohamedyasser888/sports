@@ -77,6 +77,7 @@ export interface GameEngineEvents {
   'race:lap': { lap: number; lapTime: number; bestLap: number };
   'race:finish': { totalTime: number };
   'race:wrongway': { wrongWay: boolean };
+  'race:reset': Record<string, never>;
   'zone:boost': { active: boolean };
   'zone:slow': { active: boolean };
   'ring:crossed': { index: number };

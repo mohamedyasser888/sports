@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import {
   getAbilities,
@@ -25,7 +25,7 @@ export default function AdminAbilitiesPage() {
   const [editingAbility, setEditingAbility] = useState<Ability | null>(null);
   const supabase = createClient();
 
-  const loadAbilities = async () => {
+  const loadAbilities = useCallback(async () => {
     setLoading(true);
     try {
       const data = await getAbilities(supabase);
@@ -33,11 +33,11 @@ export default function AdminAbilitiesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [supabase]);
 
   useEffect(() => {
     loadAbilities();
-  }, []);
+  }, [loadAbilities]);
 
   const handleCreate = async (data: AbilityInsert) => {
     const ability = await createAbility(supabase, data);

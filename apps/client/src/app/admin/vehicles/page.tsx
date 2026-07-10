@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import {
   getVehicles,
@@ -25,7 +25,7 @@ export default function AdminVehiclesPage() {
   const [editingVehicle, setEditingVehicle] = useState<Vehicle | null>(null);
   const supabase = createClient();
 
-  const loadVehicles = async () => {
+  const loadVehicles = useCallback(async () => {
     setLoading(true);
     try {
       const data = await getVehicles(supabase);
@@ -33,11 +33,11 @@ export default function AdminVehiclesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [supabase]);
 
   useEffect(() => {
     loadVehicles();
-  }, []);
+  }, [loadVehicles]);
 
   const handleCreate = async (data: VehicleInsert) => {
     const vehicle = await createVehicle(supabase, data);
